@@ -1,4 +1,4 @@
-<![CDATA[# 📄 NHCX PDF Clinical Documents → FHIR R4 Converter
+# 📄 NHCX PDF Clinical Documents → FHIR R4 Converter
 
 > **AI-powered microservice** that ingests clinical PDFs (Diagnostic Reports, Discharge Summaries), auto-detects document type using NLP, and generates **NHCX-compliant FHIR R4 bundles** for claim submission workflows.
 
@@ -130,4 +130,3 @@ MIT License — Built for the NHA NHCX Hackathon (PS-02)
 ---
 
 **Author:** Keerthan Reddy | **Participant ID:** NHA_304460
-]]>
