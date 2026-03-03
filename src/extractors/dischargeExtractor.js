@@ -1,6 +1,7 @@
 /**
  * Discharge Summary Data Extractor
  * Extracts clinical sections: vitals, diagnoses, treatment, medications, follow-up
+ * Handles both clean text, OCR text, and concatenated/normalised text
  */
 
 function extractDischargeData(text) {
@@ -28,108 +29,226 @@ function extractDischargeData(text) {
         organization: null
     };
 
-    // Admission/Discharge dates
+    // ── Admission / Discharge Dates ──────────────────────────
+    // Text may look like: "D.O.A. : 03-Apr-2023 12: 47"
+    // Use .+? instead of character classes with \s (which matches \n and breaks lookaheads)
     const doaPatterns = [
-        /(?:d\.?o\.?a\.?|date\s*of\s*admission|admit\s*date|admitted\s*on)\s*[:\-]\s*([\d\-\/\w\s,]+?)(?:\n|$)/i
+        /D\.O\.A\.\s*:\s*(.+?)(?:\n|$)/i,
+        /(?:date\s*of\s*admission|admit(?:ted)?\s*(?:date|on))\s*[:\-\.]\s*(.+?)(?:\n|$)/i,
     ];
     for (const p of doaPatterns) {
         const m = text.match(p);
-        if (m) { result.admissionDate = m[1].trim(); break; }
-    }
-
-    const dodPatterns = [
-        /(?:d\.?o\.?d\.?|date\s*of\s*discharge|discharge\s*date|discharged?\s*on)\s*[:\-]\s*([\d\-\/\w\s,]+?)(?:\n|$)/i
-    ];
-    for (const p of dodPatterns) {
-        const m = text.match(p);
-        if (m) { result.dischargeDate = m[1].trim(); break; }
-    }
-
-    // Chief Complaint
-    const ccMatch = text.match(/(?:chief\s*complaint|presenting\s*complaint|reason\s*for\s*admission)\s*s?\s*[:\-]\s*(.+?)(?=\n\s*\n|\n[A-Z][a-z]+\s*[:\-])/is);
-    if (ccMatch) result.chiefComplaint = ccMatch[1].trim();
-
-    // History of Present Illness
-    const hpiMatch = text.match(/(?:history\s*of\s*present\s*illness|hpi|present\s*history)\s*[:\-]\s*(.+?)(?=\n\s*\n|\n[A-Z][a-z]+\s*[:\-])/is);
-    if (hpiMatch) result.historyOfPresentIllness = hpiMatch[1].trim();
-
-    // Past History
-    const pastMatch = text.match(/(?:past\s*(?:medical\s*)?history|pmh)\s*[:\-]\s*(.+?)(?=\n\s*\n|\n[A-Z][a-z]+\s*[:\-])/is);
-    if (pastMatch) result.pastHistory = pastMatch[1].trim();
-
-    // Diagnosis (multiple patterns)
-    const diagPatterns = [
-        /(?:final\s*diagnosis|discharge\s*diagnosis)\s*[:\-]\s*(.+?)(?=\n\s*\n|\n[A-Z][a-z]+\s*[:\-])/is,
-        /(?:admitting\s*diagnosis|provisional\s*diagnosis)\s*[:\-]\s*(.+?)(?=\n\s*\n|\n[A-Z][a-z]+\s*[:\-])/is,
-        /(?:diagnosis)\s*[:\-]\s*(.+?)(?=\n\s*\n|\n[A-Z][a-z]+\s*[:\-])/is
-    ];
-    for (const p of diagPatterns) {
-        const m = text.match(p);
         if (m) {
-            if (p.source.includes('final')) result.finalDiagnosis = m[1].trim();
-            else if (p.source.includes('provisional|admitting')) result.provisionalDiagnosis = m[1].trim();
-            if (!result.diagnosis) result.diagnosis = m[1].trim();
+            let d = m[1].trim();
+            // Remove time component (e.g. "12: 47" or "16:08") and anything after
+            d = d.replace(/\s*\d{1,2}\s*:\s*\d{2}.*$/, '').trim();
+            if (d.length >= 6 && d.length < 30) {
+                result.admissionDate = d;
+                break;
+            }
         }
     }
 
-    // Vitals
+    const dodPatterns = [
+        /D\.O\.D\.\s*:\s*(.+?)(?:\n|$)/i,
+        /(?:date\s*of\s*discharge|discharge\s*date|discharged?\s*on)\s*[:\-\.]\s*(.+?)(?:\n|$)/i,
+    ];
+    for (const p of dodPatterns) {
+        const m = text.match(p);
+        if (m) {
+            let d = m[1].trim();
+            // Remove time and D.O.Print that may follow on same line
+            d = d.replace(/\s*D\.O\..*$/, '').trim();
+            d = d.replace(/\s*\d{1,2}\s*:\s*\d{2}.*$/, '').trim();
+            if (d.length >= 6 && d.length < 30) {
+                result.dischargeDate = d;
+                break;
+            }
+        }
+    }
+
+    // ── Section headers used as terminators ───────────────────
+    const SECTION_TERMINATORS = '(?:CHIEF|Chief|HISTORY|History|PAST|Past|DIAGNOSIS|Diagnosis|FINAL|Final|PROVISIONAL|Provisional|TREATMENT|Treatment|MEDICATION|Medication|VITALS|Vitals|INVESTIGATION|Investigation|OPERATIVE|Operative|CONDITION|Condition|FOLLOW|Follow|ADVICE|Advice|DOCTOR|Doctor|CONSULTANT|Consultant|WARD|Ward|DEPARTMENT|Department|OPERATION|Operation|COURSE|Course|DISCHARGE\\s*BY|DISCHARGE\\s*REMARKS|D\\.O\\.)';
+
+    // ── Section Extractor ────────────────────────────────────
+    // Content can be on the same line as the heading or on the next line
+    function extractSection(patterns) {
+        for (const p of patterns) {
+            const m = text.match(p);
+            if (m) {
+                let val = m[1].trim();
+                // Trim trailing section starts
+                const re = new RegExp(`\\n\\s*${SECTION_TERMINATORS}[\\s:].*`, 'is');
+                val = val.replace(re, '').trim();
+                if (val.length > 0) return val;
+            }
+        }
+        return null;
+    }
+
+    // ── Chief Complaint ──────────────────────────────────────
+    const ccTerm = `(?:\\n\\s*\\n|\\n\\s*${SECTION_TERMINATORS})`;
+    result.chiefComplaint = extractSection([
+        new RegExp(`(?:CHIEF\\s*COMPLAINTS?|chief\\s*complaints?|presenting\\s*complaints?|reason\\s*for\\s*admission)\\s*[:\\-]\\s*\\n?\\s*(.+?)(?=${ccTerm})`, 'is'),
+    ]);
+
+    // ── History of Present Illness ───────────────────────────
+    result.historyOfPresentIllness = extractSection([
+        new RegExp(`(?:HISTORY\\s*OF\\s*PRESENT\\s*ILLNESS|history\\s*of\\s*present\\s*illness|HPI|present\\s*history|brief\\s*history)\\s*[:\\-]\\s*\\n?\\s*(.+?)(?=\\n\\s*\\n|\\n\\s*${SECTION_TERMINATORS})`, 'is'),
+    ]);
+
+    // ── Past History ─────────────────────────────────────────
+    result.pastHistory = extractSection([
+        new RegExp(`(?:PAST\\s*(?:MEDICAL\\s*)?HISTORY|past\\s*(?:medical\\s*)?history|PMH)\\s*[:\\-]\\s*\\n?\\s*(.+?)(?=\\n\\s*\\n|\\n\\s*${SECTION_TERMINATORS})`, 'is'),
+    ]);
+
+    // ── Diagnosis ────────────────────────────────────────────
+    // Handles "FINAL DIAGNOSIS:\n content" and "Final Diagnosis: content"
+    const diagPatterns = [
+        { re: new RegExp(`(?:FINAL\\s*DIAGNOSIS|final\\s*diagnosis|discharge\\s*diagnosis)\\s*[:\\-]\\s*\\n?\\s*(.+?)(?=\\n\\s*\\n|\\n\\s*${SECTION_TERMINATORS})`, 'is'), field: 'finalDiagnosis' },
+        { re: new RegExp(`(?:ADMITTING\\s*DIAGNOSIS|admitting\\s*diagnosis|PROVISIONAL\\s*DIAGNOSIS|provisional\\s*diagnosis)\\s*[:\\-]\\s*\\n?\\s*(.+?)(?=\\n\\s*\\n|\\n\\s*${SECTION_TERMINATORS})`, 'is'), field: 'provisionalDiagnosis' },
+        { re: new RegExp(`(?:(?:PRIMARY\\s*|PRINCIPAL\\s*)?DIAGNOSIS|(?:primary\\s*|principal\\s*)?diagnosis)\\s*[:\\-]\\s*\\n?\\s*(.+?)(?=\\n\\s*\\n|\\n\\s*${SECTION_TERMINATORS})`, 'is'), field: 'diagnosis' },
+    ];
+    for (const { re, field } of diagPatterns) {
+        const m = text.match(re);
+        if (m) {
+            let val = m[1].trim();
+            const termRe = new RegExp(`\\n\\s*${SECTION_TERMINATORS}[\\s:].*`, 'is');
+            val = val.replace(termRe, '').trim();
+            if (val.length > 0) {
+                result[field] = val;
+                if (!result.diagnosis) result.diagnosis = val;
+            }
+        }
+    }
+
+    // Fallback: OPERATION PERFORMED as diagnosis/context
+    if (!result.diagnosis) {
+        const opMatch = text.match(new RegExp(`(?:OPERATION\\s*PERFORMED|procedure\\s*done)\\s*[:\\-]?\\s*\\n?\\s*(.+?)(?=\\n\\s*\\n|\\n\\s*${SECTION_TERMINATORS})`, 'is'));
+        if (opMatch) {
+            const val = opMatch[1].trim();
+            if (val.length > 0) {
+                result.operativeNotes = val;
+                result.diagnosis = val;
+            }
+        }
+    }
+
+    // ── Vitals ───────────────────────────────────────────────
     const bpMatch = text.match(/(?:bp|blood\s*pressure)\s*[:\-]?\s*(\d{2,3}\s*\/\s*\d{2,3})/i);
     if (bpMatch) result.vitals.bloodPressure = bpMatch[1];
 
-    const pulseMatch = text.match(/(?:pulse|hr|heart\s*rate)\s*[:\-]?\s*(\d{2,3})/i);
+    const pulseMatch = text.match(/(?:pulse|hr|heart\s*rate)\s*[:\-]?\s*(\d{2,3})\s*(?:\/\s*min|bpm|per\s*min)?/i);
     if (pulseMatch) result.vitals.pulse = parseInt(pulseMatch[1]);
 
     const tempMatch = text.match(/(?:temp(?:erature)?)\s*[:\-]?\s*(\d{2,3}\.?\d*)\s*(?:°?\s*[FC])?/i);
     if (tempMatch) result.vitals.temperature = parseFloat(tempMatch[1]);
 
-    const spo2Match = text.match(/(?:spo2|sp\s*o2|oxygen\s*saturation)\s*[:\-]?\s*(\d{2,3})\s*%?/i);
+    const spo2Match = text.match(/(?:spo2|sp\s*o2|oxygen\s*saturation|o2\s*sat)\s*[:\-]?\s*(\d{2,3})\s*%?/i);
     if (spo2Match) result.vitals.spo2 = parseInt(spo2Match[1]);
 
-    const rrMatch = text.match(/(?:respiratory\s*rate|rr)\s*[:\-]?\s*(\d{1,2})/i);
+    const rrMatch = text.match(/(?:respiratory\s*rate|rr)\s*[:\-]?\s*(\d{1,2})\s*(?:\/\s*min)?/i);
     if (rrMatch) result.vitals.respiratoryRate = parseInt(rrMatch[1]);
 
-    // Treatment Given
-    const txGivenMatch = text.match(/(?:treatment\s*given|course\s*in\s*hospital|hospital\s*course|treatment\s*completed)\s*[:\-]\s*(.+?)(?=\n\s*\n|\n[A-Z][a-z]+\s*[:\-])/is);
-    if (txGivenMatch) result.treatmentGiven = txGivenMatch[1].trim();
+    const weightMatch = text.match(/(?:weight|wt)\s*[:\-]?\s*(\d+\.?\d*)\s*kg/i);
+    if (weightMatch) result.vitals.weight = parseFloat(weightMatch[1]);
 
-    // Treatment Advised / Advice on Discharge
-    const txAdvisedMatch = text.match(/(?:treatment\s*advised|advice\s*(?:on|at)\s*discharge|discharge\s*advice|follow[\s\-]*up\s*advice)\s*[:\-]\s*(.+?)(?=\n\s*\n|\n[A-Z][a-z]+\s*[:\-]|$)/is);
-    if (txAdvisedMatch) result.treatmentAdvised = txAdvisedMatch[1].trim();
+    // ── Treatment Given ──────────────────────────────────────
+    result.treatmentGiven = extractSection([
+        new RegExp(`(?:TREATMENT\\s*GIVEN|treatment\\s*given|COURSE\\s*IN\\s*HOSPITAL|course\\s*in\\s*hospital|HOSPITAL\\s*COURSE|hospital\\s*course)\\s*[:\\-]\\s*\\n?\\s*(.+?)(?=\\n\\s*\\n|\\n\\s*${SECTION_TERMINATORS})`, 'is'),
+    ]);
 
-    // Medications
+    // ── Treatment Advised ────────────────────────────────────
+    result.treatmentAdvised = extractSection([
+        new RegExp(`(?:TREATMENT\\s*ADVISED|treatment\\s*advised|ADVICE\\s*(?:ON|AT)\\s*DISCHARGE|advice\\s*(?:on|at)\\s*discharge|DISCHARGE\\s*ADVICE|discharge\\s*advice)\\s*[:\\-]\\s*\\n?\\s*(.+?)(?=\\n\\s*\\n|\\n\\s*${SECTION_TERMINATORS}|$)`, 'is'),
+    ]);
+
+    // ── Medications ──────────────────────────────────────────
     result.medications = extractMedications(text);
 
-    // Investigations
-    const invMatch = text.match(/(?:investigation|lab\s*results?|test\s*results?)\s*[:\-]\s*(.+?)(?=\n\s*\n|\n[A-Z][a-z]+\s*[:\-])/is);
-    if (invMatch) result.investigations = invMatch[1].trim();
+    // ── Investigations ───────────────────────────────────────
+    result.investigations = extractSection([
+        new RegExp(`(?:INVESTIGATION\\s*(?:DETAILS|RESULTS?)?|investigation\\s*(?:details|results?)?|lab\\s*results?|test\\s*results?)\\s*[:\\-]\\s*\\n?\\s*(.+?)(?=\\n\\s*\\n|\\n\\s*${SECTION_TERMINATORS})`, 'is'),
+    ]);
 
-    // Operative Notes
-    const opMatch = text.match(/(?:operative\s*notes?|procedure\s*done|surgery\s*performed)\s*[:\-]\s*(.+?)(?=\n\s*\n|\n[A-Z][a-z]+\s*[:\-])/is);
-    if (opMatch) result.operativeNotes = opMatch[1].trim();
+    // ── Operative Notes ──────────────────────────────────────
+    if (!result.operativeNotes) {
+        result.operativeNotes = extractSection([
+            new RegExp(`(?:OPERATIVE\\s*NOTES?|operative\\s*notes?|OPERATION\\s*PERFORMED|operation\\s*performed|PROCEDURE\\s*DONE|procedure\\s*done)\\s*[:\\-]\\s*\\n?\\s*(.+?)(?=\\n\\s*\\n|\\n\\s*${SECTION_TERMINATORS})`, 'is'),
+        ]);
+    }
 
-    // Condition at Discharge
-    const condMatch = text.match(/(?:condition\s*(?:at|on)\s*discharge)\s*[:\-]\s*(.+?)(?:\n|$)/i);
-    if (condMatch) result.conditionAtDischarge = condMatch[1].trim();
+    // ── Condition at Discharge ───────────────────────────────
+    const condPatterns = [
+        /(?:CONDITION\s*AT\s*DISCHARGE|condition\s*(?:at|on)\s*discharge)\s*[:\-]\s*(.+?)(?:\n|$)/i,
+    ];
+    for (const p of condPatterns) {
+        const m = text.match(p);
+        if (m) {
+            const val = m[1].trim();
+            if (val.length > 0 && val.length < 200) {
+                result.conditionAtDischarge = val;
+                break;
+            }
+        }
+    }
 
-    // Follow-up
-    const fuMatch = text.match(/(?:follow[\s\-]*up|review\s*(?:on|date))\s*[:\-]\s*(.+?)(?:\n|$)/i);
-    if (fuMatch) result.followUp = fuMatch[1].trim();
+    // ── Follow-up ────────────────────────────────────────────
+    const fuMatch = text.match(/(?:FOLLOW\s*[\-\s]?UP|follow[\s\-]*up|review\s*(?:on|date|after)|next\s*visit)\s*[:\-]\s*(.+?)(?:\n|$)/i);
+    if (fuMatch) {
+        const val = fuMatch[1].trim();
+        if (val.length > 0) result.followUp = val;
+    }
 
-    // Doctor
-    const docMatch = text.match(/(?:consultant|attending\s*doctor|doctor|dr\.?\s*name|treated\s*by)\s*[:\-]\s*(.+?)(?:\n|$)/i);
-    if (docMatch) result.doctorName = docMatch[1].trim();
+    // ── Doctor ───────────────────────────────────────────────
+    const docPatterns = [
+        /(?:consultant|attending\s*(?:doctor|physician)|treated\s*by|faculty)\s*[:\-\/]\s*(.+?)(?:\n|$)/i,
+        /(?:DISCHARGE\s*BY|discharge\s*by)\s*[:\-]\s*(.+?)(?:\n|$)/i,
+    ];
+    for (const p of docPatterns) {
+        const m = text.match(p);
+        if (m) {
+            const val = m[1].trim();
+            if (val.length > 1 && !/^anonymous$/i.test(val)) {
+                result.doctorName = val;
+                break;
+            }
+        }
+    }
 
-    // Department
-    const deptMatch = text.match(/(?:department|dept|specialit?y)\s*[:\-]?\s*(?:of\s+)?(.+?)(?:\n|$)/i);
-    if (deptMatch) result.department = deptMatch[1].trim();
+    // ── Department ───────────────────────────────────────────
+    const deptPatterns = [
+        /Department\s*(?:of\s+)?([A-Za-z\s&]+?)(?:\n|Discharge|$)/i,
+        /(?:dept\.?)\s*[:\-]?\s*([A-Za-z\s&]+?)(?:\n|$)/i,
+    ];
+    for (const p of deptPatterns) {
+        const m = text.match(p);
+        if (m) {
+            const val = m[1].trim();
+            if (val.length > 2 && val.length < 80) {
+                result.department = val;
+                break;
+            }
+        }
+    }
 
-    // Organization
+    // ── Ward ─────────────────────────────────────────────────
+    const wardMatch = text.match(/(?:ward)\s*[:\-]\s*(.+?)(?=\s*(?:Room|Bed|\n|$))/i);
+    if (wardMatch) result.ward = wardMatch[1].trim();
+
+    // ── Organization / Hospital ──────────────────────────────
     const orgPatterns = [
-        /^(.+?(?:hospital|medical|clinic|centre|center|institute).*?)$/im
+        /^(.+?(?:hospital|medical\s*college|clinic|centre|center|institute|aiims|pgimer|cmch).*?)$/im,
     ];
     for (const p of orgPatterns) {
         const m = text.match(p);
-        if (m) { result.organization = m[1].trim(); break; }
+        if (m) {
+            const val = m[1].trim();
+            if (val.length > 3 && val.length < 120 && !/attend|urgently|if\s/i.test(val)) {
+                result.organization = val;
+                break;
+            }
+        }
     }
 
     return result;
@@ -140,16 +259,19 @@ function extractDischargeData(text) {
  */
 function extractMedications(text) {
     const medications = [];
-    const medSection = text.match(/(?:medication|drugs?\s*prescribed|prescription|treatment\s*advised)\s*[:\-]\s*(.+?)(?=\n\s*\n|\n[A-Z][a-z]+\s*[:\-]|$)/is);
+    const SECTION_TERMINATORS = '(?:CONDITION|Condition|FOLLOW|Follow|DOCTOR|Doctor|CONSULTANT|Consultant|ADVICE\\s*ON|DEPARTMENT|Department|REVIEWED|Reviewed|SIGNATURE|Signature|DISCHARGE\\s*BY|DISCHARGE\\s*REMARKS)';
+    const medSection = text.match(new RegExp(`(?:MEDICATION|medication|DRUGS?\\s*PRESCRIBED|drugs?\\s*prescribed|PRESCRIPTION|prescription|TREATMENT\\s*ADVISED|treatment\\s*advised|MEDICINES?\\s*PRESCRIBED|medicines?\\s*prescribed)\\s*[:\\-]\\s*\\n?\\s*(.+?)(?=\\n\\s*\\n|\\n\\s*${SECTION_TERMINATORS}|$)`, 'is'));
 
     if (medSection) {
         const lines = medSection[1].split('\n').map(l => l.trim()).filter(l => l.length > 3);
         for (const line of lines) {
-            // Pattern: "Tab. Paracetamol 500mg 1-0-1" or "Paracetamol drops 100mg/ml"
-            const medMatch = line.match(/(?:tab\.?|cap\.?|inj\.?|syp\.?|drops?|oint\.?)?\s*([A-Za-z\s]+?)(?:\s+(\d+\s*mg[\/\w]*|\d+\s*ml|\d+\s*mcg))?(?:\s+([\d\-]+\s*(?:times?|daily|od|bd|tds|qid|sos)?))?/i);
+            const medMatch = line.match(/(?:\d+[\.\)]\s*)?(?:tab\.?|cap\.?|inj\.?|syp\.?|syrup|drops?|oint\.?|cream|gel|susp\.?)?\s*([A-Za-z][\w\s\-]+?)(?:\s+(\d+\s*(?:mg|ml|mcg|gm|iu|%)[\/\w]*))?(?:\s+([\d\-]+\s*(?:times?|daily|od|bd|tds|qid|sos|prn|hs|stat|once|twice)?))?/i);
             if (medMatch && medMatch[1].trim().length > 2) {
+                const name = medMatch[1].trim();
+                if (/^(to be|please|note|continue|as|with|for|at|in|on|the|and|or|if)\b/i.test(name)) continue;
+                if (name.length > 60) continue;
                 medications.push({
-                    name: medMatch[1].trim(),
+                    name,
                     dose: medMatch[2] || '',
                     frequency: medMatch[3] || '',
                     raw: line
