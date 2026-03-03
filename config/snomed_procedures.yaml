@@ -1,0 +1,106 @@
+# SNOMED CT Procedure Mappings
+# Maps common procedure text patterns to SNOMED CT codes
+
+mappings:
+  # Ophthalmology
+  "phaco with iol":
+    code: "415070008"
+    display: "Phacoemulsification of cataract with intraocular lens implant"
+  "phacoemulsification":
+    code: "415070008"
+    display: "Phacoemulsification of cataract with intraocular lens implant"
+  "phaco":
+    code: "415070008"
+    display: "Phacoemulsification"
+  "mics":
+    code: "415070008"
+    display: "Micro-incision cataract surgery"
+  "cataract surgery":
+    code: "54885007"
+    display: "Extraction of cataract"
+  "cataract":
+    code: "54885007"
+    display: "Extraction of cataract"
+
+  # General Surgery
+  "appendectomy":
+    code: "80146002"
+    display: "Appendectomy"
+  "wound debridement":
+    code: "36777000"
+    display: "Debridement of wound"
+  "hernia repair":
+    code: "44946007"
+    display: "Repair of hernia"
+
+  # Obstetrics
+  "normal vaginal delivery":
+    code: "48782003"
+    display: "Delivery normal"
+  "delivery":
+    code: "48782003"
+    display: "Delivery normal"
+
+  # Cardiology
+  "coronary angiography":
+    code: "33367005"
+    display: "Coronary angiography"
+  "ecg":
+    code: "29303009"
+    display: "Electrocardiographic procedure"
+  "2d echo":
+    code: "40701008"
+    display: "Echocardiography"
+
+  # Orthopedics
+  "knee arthroscopy":
+    code: "68819003"
+    display: "Arthroscopy of knee"
+
+  # ENT
+  "tonsillectomy":
+    code: "173422009"
+    display: "Tonsillectomy"
+
+  # Imaging
+  "chest x-ray":
+    code: "399208008"
+    display: "Plain chest X-ray"
+  "x-ray":
+    code: "363680008"
+    display: "Radiographic imaging procedure"
+  "ultrasound":
+    code: "16310003"
+    display: "Ultrasonography"
+  "ct scan":
+    code: "77477000"
+    display: "Computerized axial tomography"
+  "ct brain":
+    code: "77477000"
+    display: "CT of brain"
+  "mri":
+    code: "113091000"
+    display: "Magnetic resonance imaging"
+  "mri brain":
+    code: "113091000"
+    display: "MRI of brain"
+
+  # Laboratory
+  "cbc":
+    code: "26604007"
+    display: "Complete blood count"
+  "rbs":
+    code: "33747003"
+    display: "Blood glucose measurement"
+  "kft":
+    code: "11953004"
+    display: "Kidney function test"
+  "lft":
+    code: "26958001"
+    display: "Liver function test"
+  "tsh":
+    code: "61167004"
+    display: "Thyroid stimulating hormone measurement"
+  "allergy panel":
+    code: "252553000"
+    display: "Allergy screening test"

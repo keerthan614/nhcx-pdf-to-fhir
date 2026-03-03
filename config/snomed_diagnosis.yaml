@@ -1,0 +1,136 @@
+# SNOMED CT Diagnosis Mappings
+# Maps common diagnosis text patterns to SNOMED CT codes
+# Format: key is a lowercase pattern, value has code and display
+
+mappings:
+  # Cataract conditions
+  "senile cataract":
+    code: "39450006"
+    display: "Senile cataract"
+  "age-related nuclear cataract":
+    code: "193576003"
+    display: "Age-related nuclear cataract"
+  "cortical age-related cataract":
+    code: "193570009"
+    display: "Cortical senile cataract"
+  "cataract":
+    code: "193570009"
+    display: "Cataract"
+  "nuclear cataract":
+    code: "193576003"
+    display: "Nuclear cataract"
+
+  # Cardiovascular
+  "hypertension":
+    code: "38341003"
+    display: "Hypertensive disorder"
+  "acute coronary syndrome":
+    code: "394659003"
+    display: "Acute coronary syndrome"
+  "ischemic heart disease":
+    code: "414545008"
+    display: "Ischemic heart disease"
+  "chest pain":
+    code: "29857009"
+    display: "Chest pain"
+
+  # Infections
+  "viral infection":
+    code: "34014006"
+    display: "Viral disease"
+  "fever":
+    code: "386661006"
+    display: "Fever"
+  "uri":
+    code: "54150009"
+    display: "Upper respiratory infection"
+  "upper respiratory infection":
+    code: "54150009"
+    display: "Upper respiratory infection"
+  "cough":
+    code: "49727002"
+    display: "Cough"
+
+  # Gastrointestinal
+  "appendicitis":
+    code: "74400008"
+    display: "Appendicitis"
+  "abdominal pain":
+    code: "21522001"
+    display: "Abdominal pain"
+  "primary sclerosing cholangitis":
+    code: "197441003"
+    display: "Primary sclerosing cholangitis"
+  "cld decompensated":
+    code: "235886009"
+    display: "Decompensated chronic liver disease"
+
+  # Orthopedic
+  "fracture right tibia":
+    code: "263225007"
+    display: "Fracture of tibia"
+  "leg fracture":
+    code: "263225007"
+    display: "Fracture of lower limb"
+
+  # Ophthalmology
+  "blurred vision":
+    code: "111516008"
+    display: "Blurred vision"
+  "diminution of vision":
+    code: "21134002"
+    display: "Decreased visual acuity"
+
+  # Dermatology
+  "allergic dermatitis":
+    code: "238575004"
+    display: "Allergic contact dermatitis"
+  "skin rash":
+    code: "271807003"
+    display: "Eruption of skin"
+
+  # Neurology
+  "migraine":
+    code: "37796009"
+    display: "Migraine"
+  "headache":
+    code: "25064002"
+    display: "Headache"
+
+  # Obstetrics
+  "normal delivery":
+    code: "48782003"
+    display: "Delivery normal"
+  "uncomplicated delivery":
+    code: "48782003"
+    display: "Delivery normal"
+  "labor pains":
+    code: "289530006"
+    display: "Labor pain"
+  "mild anemia":
+    code: "87522002"
+    display: "Iron deficiency anemia"
+
+  # Diabetes
+  "diabetes mellitus":
+    code: "73211009"
+    display: "Diabetes mellitus"
+  "dm":
+    code: "73211009"
+    display: "Diabetes mellitus"
+  "htn":
+    code: "38341003"
+    display: "Hypertensive disorder"
+
+  # General
+  "weakness":
+    code: "13791008"
+    display: "Asthenia"
+  "altered behaviour":
+    code: "25786006"
+    display: "Altered behavior"
+
+  # Default fallback
+  "unspecified":
+    code: "261665006"
+    display: "Unknown"

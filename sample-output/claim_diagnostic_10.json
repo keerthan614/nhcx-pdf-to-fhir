@@ -1,0 +1,280 @@
+{
+  "resourceType": "Bundle",
+  "id": "19bc676b-0fe1-46d7-a6d0-0f4ad8947088",
+  "meta": {
+    "lastUpdated": "2026-02-26T15:42:47.268Z",
+    "profile": [
+      "https://nrces.in/ndhm/fhir/r4/StructureDefinition/ClaimBundle"
+    ]
+  },
+  "identifier": {
+    "system": "https://hospital.example.org/bundles",
+    "value": "19bc676b-0fe1-46d7-a6d0-0f4ad8947088"
+  },
+  "type": "collection",
+  "timestamp": "2026-02-26T15:42:47.268Z",
+  "entry": [
+    {
+      "fullUrl": "Claim/claim-db366a37",
+      "resource": {
+        "resourceType": "Claim",
+        "id": "claim-db366a37",
+        "meta": {
+          "profile": [
+            "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Claim"
+          ]
+        },
+        "status": "active",
+        "type": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/claim-type",
+              "code": "institutional",
+              "display": "Institutional"
+            }
+          ]
+        },
+        "use": "claim",
+        "patient": {
+          "reference": "Patient/patient--"
+        },
+        "created": "2026-02-26T15:42:47.268Z",
+        "provider": {
+          "reference": "Organization/org-prov-19ea7686"
+        },
+        "insurer": {
+          "reference": "Organization/org-ins-efa2257a"
+        },
+        "priority": {
+          "coding": [
+            {
+              "code": "normal"
+            }
+          ]
+        },
+        "diagnosis": [
+          {
+            "sequence": 1,
+            "diagnosisReference": {
+              "reference": "Condition/condition-781ec790"
+            }
+          }
+        ],
+        "supportingInfo": [
+          {
+            "sequence": 1,
+            "category": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/claiminformationcategory",
+                  "code": "attachment",
+                  "display": "Attachment"
+                }
+              ]
+            },
+            "valueAttachment": {
+              "contentType": "application/pdf",
+              "title": "Copy of Copy of report10.pdf"
+            }
+          }
+        ],
+        "insurance": [
+          {
+            "sequence": 1,
+            "focal": true,
+            "coverage": {
+              "display": "Coverage"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "Patient/patient--",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "patient--",
+        "meta": {
+          "profile": [
+            "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Patient"
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://hospital.example.org/patients",
+            "value": "-"
+          }
+        ],
+        "name": [
+          {
+            "use": "anonymous",
+            "text": "Anonymous Patient"
+          }
+        ],
+        "gender": "female",
+        "address": [
+          {
+            "text": "-"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "Organization/org-prov-19ea7686",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "org-prov-19ea7686",
+        "meta": {
+          "profile": [
+            "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Organization"
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://facility.ndhm.gov.in",
+            "value": "org-prov-19ea7686"
+          }
+        ],
+        "name": "Department of Pathology And Lab Medicine",
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/organization-type",
+                "code": "prov",
+                "display": "Healthcare Provider"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "Organization/org-ins-efa2257a",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "org-ins-efa2257a",
+        "meta": {
+          "profile": [
+            "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Organization"
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://facility.ndhm.gov.in",
+            "value": "org-ins-efa2257a"
+          }
+        ],
+        "name": "National Insurance Co.",
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/organization-type",
+                "code": "ins",
+                "display": "Insurance Company"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "Practitioner/practitioner-51057868",
+      "resource": {
+        "resourceType": "Practitioner",
+        "id": "practitioner-51057868",
+        "meta": {
+          "profile": [
+            "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Practitioner"
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://doctor.ndhm.gov.in",
+            "value": "practitioner-51057868"
+          }
+        ],
+        "name": [
+          {
+            "family": "Type",
+            "given": [
+              "Patient"
+            ],
+            "prefix": [
+              "Dr"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "Condition/condition-781ec790",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "condition-781ec790",
+        "meta": {
+          "profile": [
+            "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Condition"
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "261665006",
+              "display": "hematology"
+            }
+          ],
+          "text": "hematology"
+        },
+        "subject": {
+          "reference": "Patient/patient--"
+        },
+        "recordedDate": "2026-02-26T15:42:47.268Z"
+      }
+    },
+    {
+      "fullUrl": "DocumentReference/docref-b76202b1",
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "docref-b76202b1",
+        "meta": {
+          "profile": [
+            "https://nrces.in/ndhm/fhir/r4/StructureDefinition/DocumentReference"
+          ]
+        },
+        "status": "current",
+        "type": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "4321000179101",
+              "display": "Laboratory report"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/patient--"
+        },
+        "description": "Copy of Copy of report10.pdf",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "application/pdf",
+              "title": "Copy of Copy of report10.pdf"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
